@@ -9,7 +9,7 @@ AlphaNet (Huatai Securities, 2020) is a network for cross-sectional stock select
 
 ## 1. Data
 
-- **Universe**: 499 A-shares, daily, 2011-01 to 2022-08 (2,815 trading days). Delisted stocks are excluded. On each entry day, suspended stocks and stocks closing at the limit-up or limit-down price are excluded.
+- **Universe**: 499 A-shares, daily, 2011-01 to 2022-08 (2,815 trading days). The list is fixed over the whole sample and matches the CSI 500 constituents after the June 2022 rebalance (498 of 499 names). On each entry day, suspended stocks and stocks closing at the limit-up or limit-down price are excluded.
 - **Input**: for each stock, the last 30 days of 15 fields form a 15 × 30 "data picture", the way a CNN takes an image.
 
 | Fields | Definition |
@@ -108,6 +108,8 @@ The five quintiles are monotone. One-way turnover is about 58% per rebalance, so
 
 ## 6. Limitations
 
+- The universe is the June 2022 CSI 500 list applied back to 2011, when only 92 of the 499 names were index members. It contains no delisted stocks, so it has survivorship and look-ahead selection bias.
+- ST stocks and stocks listed for fewer than 60 trading days are not excluded; they are 0.6% of the evaluated stock-days.
 - There is no size or industry control.
 - The top-quintile portfolio does not model impact costs or exits blocked by a limit-down.
 
