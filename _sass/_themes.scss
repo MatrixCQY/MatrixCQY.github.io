@@ -15,7 +15,9 @@ $indent-var                 : 1.3em;
 
 /* System typefaces */
 $serif                      : Georgia, Times, serif;
-$sans-serif                 : -apple-system, ".SFNSText-Regular", "San Francisco", "Roboto", "Segoe UI", "Helvetica Neue", "Lucida Grande", Arial, sans-serif;
+/* Same system-font stack as matrixcqy.org (bbblog docs/.vitepress/theme/styles/base.css):
+   Optima + PingFang SC on Apple devices, Segoe UI + Microsoft YaHei on Windows. No web fonts. */
+$sans-serif                 : Optima, "Optima-Regular", "PingFang SC", "Segoe UI", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 $monospace                  : Monaco, Consolas, "Lucida Console", monospace;
 
 /* Sans serif typefaces */

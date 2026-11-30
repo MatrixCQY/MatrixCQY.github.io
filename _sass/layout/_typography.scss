@@ -1,0 +1,38 @@
+/* ==========================================================================
+   BODY TYPOGRAPHY
+   Matches matrixcqy.org: light weight, slight letter-spacing, 1.8 line height,
+   justified paragraphs. Applies to article bodies only (not masthead, sidebar).
+   Tables, headings, bold text and code keep normal weight and spacing so the
+   numbers in result tables stay easy to read.
+   ========================================================================== */
+
+.page__content,
+.archive {
+  font-weight: 300;
+  letter-spacing: 0.5px;
+
+  p {
+    line-height: 1.8;
+    text-align: justify;
+  }
+
+  li {
+    line-height: 1.8;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    letter-spacing: normal;
+  }
+
+  strong, b {
+    font-weight: 600;
+  }
+
+  code, pre, table {
+    letter-spacing: normal;
+  }
+
+  table {
+    font-weight: 400;
+  }
+}
