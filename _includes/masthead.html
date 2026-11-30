@@ -18,56 +18,51 @@
               <a href="{{ domain }}{{ link.url }}">{{ link.title }}</a>
             </li>
           {% endfor %}
-          <li id="theme-toggle" class="masthead__menu-item persist tail">
-            <a role="button" aria-labelledby="theme-icon"><i id="theme-icon" class="fa-solid fa-sun" aria-hidden="true" title="toggle theme"></i></a>
-          </li>
-          {%- comment -%}
-            Palette switcher. Deliberately "persist" WITHOUT "tail":
-            jquery.greedy-navigation.js caches `.persist.tail` as a single
-            insertion anchor and calls insertBefore() on it, so a second
-            .persist.tail would make jQuery clone each restored nav item into
-            both positions. It also sits after #theme-toggle so restored links
-            land to the left of both controls. Registry: _data/palettes.yml
-          {%- endcomment -%}
-          <li id="palette-switch" class="masthead__menu-item palette-switch persist">
-            <a role="button" id="palette-button" aria-haspopup="true" aria-expanded="false"
-               aria-controls="palette-menu" aria-label="Change colour palette">
-              <i class="fa-solid fa-palette" aria-hidden="true" title="colour palette"></i>
-            </a>
-            {%- comment -%}
-              Two element choices here are forced by how the surrounding
-              greedy-nav code selects things, and neither is cosmetic:
-
-              1. A <div role="menu"> rather than a <ul>, because
-                 _sass/layout/_navigation.scss sets
-                 `.visible-links li { display: table-cell }` -- a descendant
-                 selector, so nested <li> would become table cells.
-              2. <a role="menuitemradio" tabindex="0"> rather than <button>,
-                 because jquery.greedy-navigation.js caches
-                 `$btn = $('#site-nav button')` -- also a descendant selector.
-                 As <button> these options got .hidden added to them whenever
-                 the hamburger was hidden (line 52), and the hamburger's own
-                 click handler bound to them as well (line 81). Anchors are
-                 outside that selector entirely. Keyboard activation is wired
-                 up explicitly in assets/js/palette.js since an <a> with no
-                 href has none by default.
-            {%- endcomment -%}
-            <div class="palette-switch__menu" id="palette-menu" role="menu"
-                 aria-labelledby="palette-button" hidden>
-              {% for p in site.data.palettes.list %}
-                <a role="menuitemradio" tabindex="0" aria-checked="false"
-                   class="palette-switch__option" data-palette-id="{{ p.id }}"
-                   style="--swatch-light: {{ p.swatch_light }}; --swatch-dark: {{ p.swatch_dark }};">
-                  <span class="palette-switch__swatch" aria-hidden="true"></span>
-                  <span class="palette-switch__label">{{ p.label }}</span>
-                  <span class="palette-switch__desc">{{ p.desc }}</span>
-                </a>
-              {% endfor %}
-            </div>
-          </li>
         </ul>
         <ul class="hidden-links hidden"></ul>
       </nav>
+      {%- comment -%}
+        Theme and palette controls sit outside #site-nav, so the greedy-nav
+        script measures only the links, and the controls stay at the right end.
+        The switch keeps id="theme-toggle" and id="theme-icon", which
+        assets/js/_main.js uses to toggle the theme and swap fa-sun/fa-moon.
+        Registry: _data/palettes.yml
+      {%- endcomment -%}
+      <div class="masthead__controls">
+        <button id="theme-toggle" class="appearance-switch" type="button"
+                aria-label="Toggle dark mode" title="Toggle dark mode">
+          <span class="appearance-switch__check">
+            <i id="theme-icon" class="fa-solid fa-sun" aria-hidden="true"></i>
+          </span>
+        </button>
+        <div class="palette-switch">
+          <button type="button" id="palette-button" class="palette-switch__button"
+                  aria-haspopup="true" aria-expanded="false" aria-controls="palette-menu"
+                  aria-label="Change colour palette" title="Colour palette">
+            <!-- Lucide "palette" icon (ISC license) -->
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+            </svg>
+          </button>
+          <div class="palette-switch__menu" id="palette-menu" role="menu"
+               aria-labelledby="palette-button" hidden>
+            {% for p in site.data.palettes.list %}
+              <a role="menuitemradio" tabindex="0" aria-checked="false"
+                 class="palette-switch__option" data-palette-id="{{ p.id }}"
+                 style="--swatch-light: {{ p.swatch_light }}; --swatch-dark: {{ p.swatch_dark }};">
+                <span class="palette-switch__swatch" aria-hidden="true"></span>
+                <span class="palette-switch__label">{{ p.label }}</span>
+                <span class="palette-switch__desc">{{ p.desc }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

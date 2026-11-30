@@ -24,18 +24,25 @@ AlphaNet (Huatai Securities, 2020) is a network for cross-sectional stock select
 
 ## 2. Model
 
-**Feature extraction layer.** Each operator is a custom network layer with no trainable weights. It slides along the time axis of the data picture in non-overlapping segments of *d* days (stride = *d*).
+**Feature extraction layer.** Each operator is a custom network layer with no trainable weights. It slides along the time axis of the data picture in non-overlapping segments of *d* days (stride = *d*). Within a segment covering days s = t−d+1, …, t, X̄ and Ȳ are the segment means of fields X and Y.
 
-| Operator | Definition over the past *d* days | Outputs per segment |
-| :--- | :--- | ---: |
-| ts_corr(X, Y, d) | correlation of X and Y | 105 |
-| ts_cov(X, Y, d) | covariance of X and Y | 105 |
-| ts_stddev(X, d) | standard deviation of X | 15 |
-| ts_zscore(X, d) | mean of X divided by its standard deviation | 15 |
-| ts_return(X, d) | X(t) / X(t−d) − 1 | 15 |
-| ts_decaylinear(X, d) | weighted mean of X with weights d, d−1, …, 1; the newest day has the largest weight | 15 |
+*Binary operators*, applied to every pair of fields (C(15, 2) = 105 pairs):
 
-A convolution only sees neighbouring rows. ts_corr and ts_cov instead run over every pair of fields (C(15, 2) = 105 pairs), so the order of the fields in the picture does not matter. Each segment yields 270 features. Their scales differ by orders of magnitude: a correlation lies in [−1, 1], while the standard deviation of volume can be in the millions. Every operator output is therefore followed by batch norm.
+| Operator | Name | Definition | Outputs per segment |
+| :--- | :--- | :--- | ---: |
+| ts_corr(X, Y, d) | rolling correlation | Σ(Xₛ − X̄)(Yₛ − Ȳ) / √[Σ(Xₛ − X̄)² · Σ(Yₛ − Ȳ)²] | 105 |
+| ts_cov(X, Y, d) | rolling covariance | Σ(Xₛ − X̄)(Yₛ − Ȳ) / (d − 1) | 105 |
+
+*Unary operators*, applied to each of the 15 fields:
+
+| Operator | Name | Definition | Outputs per segment |
+| :--- | :--- | :--- | ---: |
+| ts_stddev(X, d) | rolling standard deviation | √[Σ(Xₛ − X̄)² / (d − 1)] | 15 |
+| ts_zscore(X, d) | rolling mean over standard deviation | X̄ / ts_stddev(X, d) | 15 |
+| ts_return(X, d) | return over the segment | X(t) / X(t−d+1) − 1 | 15 |
+| ts_decaylinear(X, d) | linearly decaying weighted mean | Σ wₛXₛ, with weights 1, 2, …, d from the oldest to the newest day, normalised to sum to 1 | 15 |
+
+A convolution only sees neighbouring rows. The binary operators instead run over every pair of fields, so the order of the fields in the picture does not matter. Each segment yields 2 × 105 + 4 × 15 = 270 features. Their scales differ by orders of magnitude: a correlation lies in [−1, 1], while the standard deviation of volume can be in the millions. Every operator output is therefore followed by batch norm.
 
 **Recurrent layer.** The extracted features are still a time series, with one vector per segment. AlphaNet-v2 therefore replaced v1's pooling and fully connected layers with an LSTM. v3 uses a GRU, which has a quarter fewer parameters, and runs two extraction branches with different look-backs.
 

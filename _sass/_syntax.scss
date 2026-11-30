@@ -17,9 +17,12 @@ div.highlighter-rouge, figure.highlight {
     top: 0;
     right: 0;
     padding: 0.5em;
-    background-color: mix(#fff, #7a8288, 90%);
+    border-radius: 0 $border-radius 0 $border-radius;
+    background-color: var(--global-border-color);
+    color: var(--global-fig-caption-color);
     content: "\f121";
     font-family: "Font Awesome 6 Free" !important;
+    font-weight: 900;
     font-size: $type-size-6;
     line-height: 1;
     text-transform: none;

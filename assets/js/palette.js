@@ -68,9 +68,8 @@
       choose(option);
     });
 
-    /* The options are anchors without an href -- see the comment in
-       _includes/masthead.html for why they are not <button> elements. That
-       means they get no native keyboard activation, so wire it up here. */
+    /* The options are anchors without an href, so they get no native
+       keyboard activation; wire it up here. */
     option.addEventListener("keydown", function (event) {
       if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
         event.preventDefault();

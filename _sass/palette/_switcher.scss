@@ -29,14 +29,107 @@
    两块都要各写一遍——哪怕值相同。
    ========================================================================== */
 
-/* 下拉面板锚定在 .greedy-nav（它本来就是 position: relative）而不是那个 <li>：
-   visible-links 的 li 是 display: table-cell，而 CSS 2.1 未定义 table-cell 上
-   position: relative 的行为（现代浏览器都实现了，但没必要押这一注）。
-   切换器本来就是导航最右一项，锚在 nav 上的 right:0 视觉结果完全一致。 */
-.greedy-nav .palette-switch__menu {
+/* 明暗开关与配色按钮放在 #site-nav 之外（见 _includes/masthead.html），
+   导航栏改为 flex：链接区占满剩余宽度，两个控件固定在最右端。
+   greedy-nav 的 $nav.width() 因此只包含链接区，不必改它的脚本。 */
+.masthead__menu {
+  display: flex;
+  align-items: center;
+}
+
+.masthead__menu .greedy-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.masthead__controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 12px;
+}
+
+/* 胶囊开关，样式对齐 VitePress 的 VPSwitchAppearance。
+   _main.js 只负责切 html[data-theme] 和 #theme-icon 的 fa-sun / fa-moon，
+   圆钮的位置完全由 CSS 根据 data-theme 决定。 */
+.appearance-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--global-dark-border-color);
+  border-radius: 11px;
+  background-color: var(--global-border-color);
+  cursor: pointer;
+  transition: border-color 0.25s;
+
+  &:hover {
+    border-color: var(--global-text-color-light);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--global-base-color);
+    outline-offset: 2px;
+  }
+}
+
+.appearance-switch__check {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: var(--global-bg-color);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
+  color: var(--global-text-color-light);
+  font-size: 10px;
+  transition: transform 0.25s;
+}
+
+html[data-theme='dark'] .appearance-switch__check {
+  transform: translateX(18px);
+}
+
+.palette-switch {
+  position: relative;
+}
+
+.palette-switch__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--global-text-color-light);
+  cursor: pointer;
+  transition: color 0.25s, background-color 0.25s;
+
+  &:hover {
+    color: var(--global-text-color);
+    background-color: var(--global-footer-bg-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--global-base-color);
+    outline-offset: -2px;
+  }
+}
+
+/* 下拉面板锚定在 .palette-switch 上，右对齐。 */
+.masthead__controls .palette-switch__menu {
   position: absolute;
   right: 0;
-  top: 100%;
+  top: calc(100% + 8px);
   z-index: 30;
   min-width: 232px;
   margin: 0;
@@ -52,14 +145,8 @@
   }
 }
 
-/* 选项是 <a>（原因见 _includes/masthead.html 的注释：<button> 会被
-   jquery.greedy-navigation.js 的 $('#site-nav button') 选中并加上 .hidden）。
-   必须写成 .greedy-nav .palette-switch__option 而不是只写类名：
-   layout/_navigation.scss 有一条 `.greedy-nav a { display: block; margin: 0 1rem;
-   padding: .5rem 0; color: … }`，特异性 (0,1,1)，会压过只写类名的 (0,1,0)。
-   加上 .greedy-nav 前缀后是 (0,2,0)，稳赢。
-   margin 必须显式归零 —— 那条规则的 `margin: 0 1rem` 我不覆盖就会生效。 */
-.greedy-nav .palette-switch__option {
+/* 选项是不带 href 的 <a>，键盘操作由 assets/js/palette.js 补上。 */
+.masthead__controls .palette-switch__option {
   display: flex;
   align-items: center;
   gap: 10px;
