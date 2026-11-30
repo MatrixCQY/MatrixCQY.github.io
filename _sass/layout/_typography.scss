@@ -1,7 +1,7 @@
 /* ==========================================================================
    BODY TYPOGRAPHY
    Matches matrixcqy.org: light weight, slight letter-spacing, 1.8 line height,
-   justified paragraphs. Applies to article bodies only (not masthead, sidebar).
+   justified paragraphs (left-aligned below $small). Applies to article bodies only (not masthead, sidebar).
    Tables, headings, bold text and code keep normal weight and spacing so the
    numbers in result tables stay easy to read.
    ========================================================================== */
@@ -13,7 +13,12 @@
 
   p {
     line-height: 1.8;
-    text-align: justify;
+
+    /* Justify only when the line is long enough: on phone widths a line holds
+       four or five English words and justification opens wide gaps. */
+    @include breakpoint($small) {
+      text-align: justify;
+    }
   }
 
   li {
