@@ -54,7 +54,7 @@ Skills
 
 Honors and Awards
 ======
-* Fudan University Freshman Scholarship
+* Second Prize of the Scholarship for Outstanding Freshmen, Fudan University
 * Basic Discipline Scholarship, Fudan University — 2023–24 and 2024–25 academic years
 * Sichuan Provincial Physics Competition, Third Prize — 2023
 * Gaokao (National College Entrance Examination): 694, top 100 in province
