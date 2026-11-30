@@ -1,6 +1,6 @@
 ---
 title: "AlphaNet for A-Share Stock Selection: A Walk-Forward Evaluation"
-excerpt: "An AlphaNet-v3 stock-selection pipeline in PyTorch, evaluated walk-forward over six years on 499 A-shares. A 5-seed ensemble reaches daily RankIC 0.0594 (NW-t 13.4) and keeps 0.049 after controlling for reversal, volatility and turnover. A LightGBM on the same features is not significantly worse, and the long-only top quintile breaks even at about 22 bp one-way."
+excerpt: "An AlphaNet-v3 stock-selection pipeline in PyTorch, evaluated walk-forward over six years on 499 A-shares. A 5-seed ensemble reaches daily RankIC 0.0601 (NW-t 13.0) and keeps 0.049 after controlling for reversal, volatility and turnover. A LightGBM on the same features is not significantly worse, and the long-only top quintile breaks even at about 22 bp one-way."
 collection: portfolio
 order: 0
 ---
@@ -9,7 +9,7 @@ AlphaNet (Huatai Securities, 2020) is a network for cross-sectional stock select
 
 ## 1. Data
 
-- **Universe**: 499 A-shares, daily, 2011-01 to 2022-08 (2,815 trading days). The list is fixed over the whole sample and matches the CSI 500 constituents after the June 2022 rebalance (498 of 499 names). On each entry day, suspended stocks and stocks closing at the limit-up or limit-down price are excluded.
+- **Universe**: 499 A-shares, daily, 2011-01 to 2022-08 (2,815 trading days). The list is fixed over the whole sample and matches the CSI 500 constituents after the June 2022 rebalance (498 of 499 names). Each day, ST stocks and stocks listed for fewer than 60 trading days are excluded, and so are stocks that are suspended or close at the limit-up or limit-down price on the entry day.
 - **Input**: for each stock, the last 30 days of 15 fields form a 15 × 30 "data picture", the way a CNN takes an image.
 
 | Fields | Definition |
@@ -84,13 +84,13 @@ All hyperparameters were fixed in advance; nothing was tuned on test data.
 
 | Signal | Daily RankIC | ICIR | NW-t | Partial IC |
 | :--- | ---: | ---: | ---: | ---: |
-| **AlphaNet, 5-seed ensemble** | **0.0594** | 0.61 | **13.43** | **0.0487** |
-| LightGBM, same features | 0.0537 | 0.44 | 9.39 | 0.0474 |
+| **AlphaNet, 5-seed ensemble** | **0.0601** | 0.59 | **12.99** | **0.0488** |
+| LightGBM, same features | 0.0541 | 0.45 | 9.47 | 0.0478 |
 
 Partial IC is the IC left after controlling for reversal, volatility and turnover each day.
 
-- The signal is stable (positive IC on 73% of days) and mostly new: its correlation with the three simple factors is 0.13–0.18.
-- It is not significantly better than LightGBM on the same features (IC difference NW-t 1.53).
+- The signal is stable (positive IC on 72% of days) and mostly new: its correlation with the three simple factors is 0.14–0.19.
+- It is not significantly better than LightGBM on the same features (IC difference NW-t 1.68).
 
 ## 5. Portfolio and Costs
 
@@ -100,16 +100,15 @@ The portfolio holds the top fifth of stocks for 5 days, built in five overlappin
 
 | Top quintile | Annualised excess | Sharpe | NW-t |
 | :--- | ---: | ---: | ---: |
-| Before costs | 13.02% | 3.06 | 7.39 |
-| 10 bp one-way | 7.21% | 1.69 | 4.09 |
-| 15 bp one-way | 4.30% | 1.01 | 2.44 |
+| Before costs | 12.72% | 2.92 | 6.92 |
+| 10 bp one-way | 6.93% | 1.59 | 3.77 |
+| 15 bp one-way | 4.03% | 0.92 | 2.19 |
 
-The five quintiles are monotone. One-way turnover is about 58% per rebalance, so the break-even cost is about **22 bp** one-way.
+The five quintiles are monotone. One-way turnover is about 57% per rebalance, so the break-even cost is about **22 bp** one-way.
 
 ## 6. Limitations
 
 - The universe is the June 2022 CSI 500 list applied back to 2011, when only 92 of the 499 names were index members. It contains no delisted stocks, so it has survivorship and look-ahead selection bias.
-- ST stocks and stocks listed for fewer than 60 trading days are not excluded; they are 0.6% of the evaluated stock-days.
 - There is no size or industry control.
 - The top-quintile portfolio does not model impact costs or exits blocked by a limit-down.
 
