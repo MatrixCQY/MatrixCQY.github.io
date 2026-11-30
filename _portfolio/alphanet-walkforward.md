@@ -5,31 +5,68 @@ collection: portfolio
 order: 0
 ---
 
-AlphaNet (Huatai Securities, 2020) is a network for cross-sectional stock selection. Its first layer is built from the operators of formulaic alpha research (rolling correlation, covariance, volatility, return and decay-weighted mean). The network then only has to learn how to combine them. I built the full pipeline in PyTorch: data and labels, model, GPU-resident training, and a walk-forward evaluation against a LightGBM control.
+AlphaNet (Huatai Securities, 2020) is a network for cross-sectional stock selection. Formulaic alpha research usually works in two steps: first mine factors (for example by genetic programming), then combine them with a separate model. AlphaNet does both in one network. Its first layer is built from the operators that formulaic alphas are made of (rolling correlation, covariance, volatility, return and decay-weighted mean). The layers after it learn how to combine the operator outputs, and the whole network is trained end to end on the return label. I built the full AlphaNet-v3 pipeline in PyTorch: data and labels, model, GPU-resident training, and a walk-forward evaluation against a LightGBM control.
 
 ## 1. Data
 
-- **Universe**: 499 A-shares, daily, 2011-01 to 2022-08, 15 price and volume fields. Delisted stocks are excluded. On each entry day, suspended stocks and stocks closing at the limit-up or limit-down price are excluded.
-- **Input**: each stock's last 30 days of the 15 fields.
+- **Universe**: 499 A-shares, daily, 2011-01 to 2022-08 (2,815 trading days). Delisted stocks are excluded. On each entry day, suspended stocks and stocks closing at the limit-up or limit-down price are excluded.
+- **Input**: for each stock, the last 30 days of 15 fields form a 15 × 30 "data picture", the way a CNN takes an image.
+
+| Fields | Definition |
+| :--- | :--- |
+| return1 | daily return from back-adjusted closes |
+| open, high, low, close, vwap, volume | daily prices, volume-weighted average price and volume |
+| turn, free_turn | turnover and free-float turnover |
+| close / free_turn, open / turn, volume / low, vwap / high, low / high, vwap / close | six ratio fields, added in AlphaNet-v2 |
+
 - **Label**: 5-day return from close(t) to close(t+5), clipped at median ± 5 MAD and z-scored within each day.
 - **Evaluation return**: close(t+1) to close(t+6). The signal is formed after the close of t and traded one day later.
 
 ## 2. Model
 
-| Layer | Content |
+**Feature extraction layer.** Each operator is a custom network layer with no trainable weights. It slides along the time axis of the data picture in non-overlapping segments of *d* days (stride = *d*).
+
+| Operator | Definition over the past *d* days | Outputs per segment |
+| :--- | :--- | ---: |
+| ts_corr(X, Y, d) | correlation of X and Y | 105 |
+| ts_cov(X, Y, d) | covariance of X and Y | 105 |
+| ts_stddev(X, d) | standard deviation of X | 15 |
+| ts_zscore(X, d) | mean of X divided by its standard deviation | 15 |
+| ts_return(X, d) | X(t) / X(t−d) − 1 | 15 |
+| ts_decaylinear(X, d) | weighted mean of X with weights d, d−1, …, 1; the newest day has the largest weight | 15 |
+
+A convolution only sees neighbouring rows. ts_corr and ts_cov instead run over every pair of fields (C(15, 2) = 105 pairs), so the order of the fields in the picture does not matter. Each segment yields 270 features. Their scales differ by orders of magnitude: a correlation lies in [−1, 1], while the standard deviation of volume can be in the millions. Every operator output is therefore followed by batch norm.
+
+**Recurrent layer.** The extracted features are still a time series, with one vector per segment. AlphaNet-v2 therefore replaced v1's pooling and fully connected layers with an LSTM. v3 uses a GRU, which has a quarter fewer parameters, and runs two extraction branches with different look-backs.
+
+| Layer | Setting | Output | Trainable parameters |
+| :--- | :--- | :--- | ---: |
+| Extraction 1 + BN | operators with d = stride = 10 | 3 segments × 270 | 540 |
+| Extraction 2 + BN | operators with d = stride = 5 | 6 segments × 270 | 540 |
+| GRU 1 + BN | 30 units over the 3 steps of branch 1 | 30 | 27,180 + 60 |
+| GRU 2 + BN | 30 units over the 6 steps of branch 2 | 30 | 27,180 + 60 |
+| Output | linear, on the two final states concatenated | 1 | 61 |
+
+The network has 55,621 trainable parameters, none of them in the operators. The operators are fixed: this is how the prior from formulaic alpha research enters the network.
+
+**Design choices.** The task is cross-sectional, so every step that touches the target works within a day.
+
+| Component | Choice |
 | :--- | :--- |
-| Operators | Rolling correlation and covariance for every pair of fields, plus volatility, z-score, return and linear decay, applied over 10-day and 5-day segments. This gives 2,430 features per stock. |
-| Learner | Each branch passes through batch norm, a 30-unit GRU and batch norm; the two branches are concatenated into a linear output. |
-| Training | MSE loss, Adam, learning rate 10⁻⁴, L2 10⁻⁴ on the output layer. Each batch holds two trading days of stocks. Early stopping on validation daily Rank IC. |
+| Label scaling | Clip and z-score across stocks each day, so the loss measures how well stocks are ranked on the same day. |
+| Batches | Each batch holds two trading days of stocks (about 650), so batch norm roughly standardises each day's cross-section. |
+| Loss and optimiser | MSE, Adam, learning rate 10⁻⁴, L2 10⁻⁴ on the output layer only. |
+| Sampling | One training day every 5 days, so consecutive 5-day labels do not overlap. |
+| Early stopping | Mean daily validation Rank IC, patience 10, at most 100 epochs; the best epoch is restored. |
 
 ## 3. Walk-Forward Protocol
 
 | | Setting |
 | :--- | :--- |
-| Test period | 2016-07 to 2022-06: 12 half-year windows, retrained for each window |
+| Test period | 2016-07 to 2022-06: 12 half-year windows (1,458 test days), retrained for each window |
 | Split per window | 1,200 training days → 6-day gap → 150 validation days → 6-day gap → test. The gaps keep labels from crossing a boundary. |
 | Seeds | 5; the ensemble averages daily ranks |
-| Control | LightGBM on the same 2,430 features, same splits |
+| Control | LightGBM on the same 2,430 features (3 + 6 segments × 270), ranked within each day, same splits |
 | Simple factors | 5-day reversal, 20-day volatility, 20-day turnover |
 
 All hyperparameters were fixed in advance; nothing was tuned on test data.
@@ -66,6 +103,18 @@ The five quintiles are monotone. One-way turnover is about 58% per rebalance, so
 
 - There is no size or industry control.
 - The top-quintile portfolio does not model impact costs or exits blocked by a limit-down.
+
+## 7. Code Structure
+
+```
+src/alphanet_legacy/          AlphaNet core (operators, AlphaNetV3, losses)
+src/alphanet_eval/
+├── panel.py      load_panel                      features, labels, tradability masks
+├── splits.py     make_splits                     12 walk-forward windows with gaps
+├── train.py      train_window, run               GPU-resident training and prediction
+├── baselines.py  simple_factors, run_lgbm        simple factors and the same-feature LightGBM
+└── metrics.py    daily_ic, partial_ic, nw_tstat, quantile_portfolios, portfolio_stats
+```
 
 ## References
 
